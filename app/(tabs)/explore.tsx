@@ -7,6 +7,7 @@ import ParallaxScrollView from '@/components/ParallaxScrollView';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import { IconSymbol } from '@/components/ui/IconSymbol';
+import { ItemTile } from '@/components/ItemTile';
 
 export default function TabTwoScreen() {
   return (
@@ -92,6 +93,7 @@ export default function TabTwoScreen() {
           ),
         })}
       </Collapsible>
+      <ItemTile></ItemTile>
     </ParallaxScrollView>
   );
 }

@@ -1,5 +1,5 @@
 import { ItemTile } from "./ItemTile.tsx"
-import { Item } from "../lib/utils.ts"
+// import { Item } from "../lib/utils.ts"
 
 export default function ItemGallery(items) {
     return (
