@@ -27,6 +27,25 @@ HUES: dict[str, float | None] = {
 }
 NEUTRALS = {k for k, v in HUES.items() if v is None}
 
+# Neutral "families": colours that are the same for duplicate purposes.
+NEUTRAL_FAMILY = {
+    "black": "dark", "charcoal": "dark",
+    "white": "light", "cream": "light", "ivory": "light",
+    "gray": "gray", "grey": "gray",
+    "beige": "earth", "tan": "earth", "khaki": "earth", "camel": "earth", "brown": "earth",
+    "navy": "navy", "denim": "navy",
+}
+
+
+def neutral_family(color: str) -> str | None:
+    c = color.lower().strip()
+    if c in NEUTRAL_FAMILY:
+        return NEUTRAL_FAMILY[c]
+    for name, fam in NEUTRAL_FAMILY.items():
+        if name in c:
+            return fam
+    return None
+
 
 def hue_of(color: str) -> float | None:
     c = color.lower().strip()
@@ -71,8 +90,12 @@ def color_similarity(c1: str, c2: str) -> float:
     if a == b:
         return 1.0
     if is_neutral(a) and is_neutral(b):
-        # black vs white are both neutral but obviously not the same item
-        return 0.6 if (a in b or b in a) else 0.3
+        # black vs white are both neutral but obviously not the same item;
+        # black vs charcoal effectively are.
+        fa, fb = neutral_family(a), neutral_family(b)
+        if fa and fa == fb:
+            return 0.85
+        return 0.3
     h1, h2 = hue_of(a), hue_of(b)
     if h1 is None or h2 is None:
         return 0.2

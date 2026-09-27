@@ -1,5 +1,12 @@
-"""Auto-tag a clothing photo with Claude vision. Falls back gracefully when no
-API key is configured so the app still works with manual entry."""
+"""Photo -> tags. Two backends, chosen by FITCHECK_TAGGER:
+
+- "local" (default): classic image processing, no model at all — extracts
+  dominant colours; the user fills in the rest. See localtag.py.
+- "claude": Claude vision fills in every tag. Opt-in; needs ANTHROPIC_API_KEY.
+
+The product's insights (compatibility, duplicates, verdicts) never depend on
+which backend produced the tags.
+"""
 from __future__ import annotations
 
 import base64
@@ -9,7 +16,20 @@ from typing import Any
 
 from .models import SEASONS, Category
 
+from . import localtag
+
 MODEL = os.environ.get("FITCHECK_TAGGING_MODEL", "claude-sonnet-4-5")
+
+
+def backend() -> str:
+    b = os.environ.get("FITCHECK_TAGGER", "local").lower()
+    if b == "claude" and not os.environ.get("ANTHROPIC_API_KEY"):
+        return "local"
+    return b if b in {"local", "claude", "none"} else "local"
+
+
+def model_name() -> str:
+    return MODEL if backend() == "claude" else backend()
 
 PROMPT = f"""You are tagging a single clothing item for a wardrobe app.
 Look at the photo and return ONLY a JSON object with these keys:
@@ -27,7 +47,12 @@ If the image is not clothing, return {{"error": "not clothing"}}."""
 
 
 def available() -> bool:
-    return bool(os.environ.get("ANTHROPIC_API_KEY"))
+    """True when photos get any automatic tags at all."""
+    return backend() != "none"
+
+
+def uses_llm() -> bool:
+    return backend() == "claude"
 
 
 def _extract_json(text: str) -> dict[str, Any]:
@@ -56,8 +81,11 @@ def normalize(tags: dict[str, Any]) -> dict[str, Any]:
 
 
 def tag_image(image_bytes: bytes, media_type: str) -> dict[str, Any]:
-    if not available():
-        return {"error": "ANTHROPIC_API_KEY not set; enter tags manually"}
+    b = backend()
+    if b == "none":
+        return {"error": "automatic tagging is off; enter tags manually"}
+    if b == "local":
+        return localtag.tag_image(image_bytes)
     import anthropic  # imported lazily so the app runs without the SDK configured
 
     client = anthropic.Anthropic()
@@ -84,9 +112,9 @@ def tag_image(image_bytes: bytes, media_type: str) -> dict[str, Any]:
 
 
 def tag_text(description: str) -> dict[str, Any]:
-    """Tag from a text description (for shopping checks without a photo)."""
-    if not available():
-        return {"error": "ANTHROPIC_API_KEY not set; enter tags manually"}
+    """Tag from a text description (for shopping checks without a photo). LLM-only."""
+    if not uses_llm():
+        return {"error": "text tagging needs the Claude backend (FITCHECK_TAGGER=claude)"}
     import anthropic
 
     client = anthropic.Anthropic()

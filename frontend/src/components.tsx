@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, CATEGORIES, CATEGORY_LABEL, PATTERNS, SEASONS, type Item, type Tags } from './api'
+import { api, CATEGORIES, CATEGORY_LABEL, PATTERNS, SEASONS, type Item, type TagResponse, type Tags } from './api'
 
 const CAT_GLYPH: Record<string, string> = { top: '👕', bottom: '👖', one_piece: '👗', outerwear: '🧥', shoes: '👟', accessory: '🧢' }
 
@@ -20,17 +20,22 @@ export function Thumb({ item }: { item?: Item }) {
 }
 
 /** Photo picker + AI tagging + editable tag form. Shared by Add Item and Shopping Check. */
-export function TagEditor({ tags, onChange, photo, onPhoto, allowText }: {
-  tags: Tags; onChange: (t: Tags) => void; photo: File | null; onPhoto: (f: File | null) => void; allowText?: boolean
+export function TagEditor({ tags, onChange, photo, onPhoto, onPrediction, allowText }: {
+  tags: Tags; onChange: (t: Tags) => void; photo: File | null; onPhoto: (f: File | null) => void
+  onPrediction?: (id: number | null) => void; allowText?: boolean
 }) {
   const [aiAvailable, setAiAvailable] = useState<boolean | null>(null)
+  const [textTagging, setTextTagging] = useState(false)
+  const [usesLlm, setUsesLlm] = useState(false)
   const [tagging, setTagging] = useState(false)
   const [err, setErr] = useState('')
   const [desc, setDesc] = useState('')
   const [preview, setPreview] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { api.taggingStatus().then(s => setAiAvailable(s.available)).catch(() => setAiAvailable(false)) }, [])
+  useEffect(() => {
+    api.taggingStatus().then(s => { setAiAvailable(s.available); setTextTagging(s.text); setUsesLlm(s.uses_llm) }).catch(() => setAiAvailable(false))
+  }, [])
   useEffect(() => {
     if (!photo) { setPreview(null); return }
     const url = URL.createObjectURL(photo)
@@ -38,14 +43,17 @@ export function TagEditor({ tags, onChange, photo, onPhoto, allowText }: {
     return () => URL.revokeObjectURL(url)
   }, [photo])
 
-  const applyTags = (t: Partial<Tags> & { error?: string }) => {
+  const applyTags = (t: TagResponse) => {
     if (t.error) { setErr(t.error); return }
-    onChange({ ...tags, ...t, colors: t.colors ?? tags.colors, seasons: t.seasons ?? tags.seasons })
+    const { prediction_id, error: _e, ...fields } = t
+    onPrediction?.(prediction_id ?? null)
+    onChange({ ...tags, ...fields, colors: fields.colors ?? tags.colors, seasons: fields.seasons ?? tags.seasons })
   }
 
   const pick = async (f: File | null) => {
     setErr('')
     onPhoto(f)
+    onPrediction?.(null)
     if (f && aiAvailable) {
       setTagging(true)
       try { applyTags(await api.tagPhoto(f)) } catch (e) { setErr(String(e)) } finally { setTagging(false) }
@@ -67,9 +75,11 @@ export function TagEditor({ tags, onChange, photo, onPhoto, allowText }: {
         {preview ? <img src={preview} alt="" /> : <div className="muted">{tagging ? 'Looking at it…' : 'Tap to take a photo or choose one'}</div>}
         <input ref={fileRef} type="file" accept="image/*" capture="environment" onChange={e => pick(e.target.files?.[0] ?? null)} />
       </div>
-      {aiAvailable === false && <p className="muted small">AI tagging is off (no ANTHROPIC_API_KEY on the server) — fill in the tags below.</p>}
-      {aiAvailable && photo && !tagging && <p className="muted small">Auto-tagged — correct anything that's wrong.</p>}
-      {allowText && aiAvailable && (
+      {aiAvailable === false && <p className="muted small">Automatic tagging is off — fill in the tags below.</p>}
+      {aiAvailable && photo && !tagging && (usesLlm
+        ? <p className="muted small">Auto-tagged — correct anything that's wrong.</p>
+        : <p className="muted small">Colours picked from the photo (no AI involved) — check them, then fill in the rest.</p>)}
+      {allowText && textTagging && (
         <div className="row" style={{ margin: '10px 0' }}>
           <input className="grow" style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 9 }} placeholder="…or describe it: 'olive linen overshirt'"
                  value={desc} onChange={e => setDesc(e.target.value)} />

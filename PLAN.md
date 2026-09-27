@@ -31,7 +31,7 @@ Goal of the prototype: prove the loop is *usable* and that the shopping check pr
 
 ### In scope
 
-- **Closet**: add an item from a photo (camera or upload). Claude vision auto-fills category, subcategory, colors, pattern, material, formality, seasons; user confirms/edits. Grid view with filters. Manual entry works with no API key.
+- **Closet**: add an item from a photo (camera or upload). Dominant colours are extracted from the photo with no model; the user picks category, type, pattern, material, formality, seasons from quick controls. (An opt-in LLM tagger fills everything, kept for comparison.) Grid view with filters.
 - **Outfit builder**: pick items across slots (top / bottom / one-piece / outerwear / shoes / accessory), save the outfit, mark it worn today. "Suggest" button proposes a few compatible outfits from the closet using a simple rule-based scorer (color harmony, formality match, season, and a bonus for under-worn items).
 - **Shopping check**: photo or description of a candidate item → same tagging → returns (a) closest matches you already own with a similarity score, (b) how many outfits it would unlock with your current closet, (c) a plain-language verdict: *Skip — you have three of these*, *Maybe — fills a gap but only pairs with 2 items*, *Good add — unlocks 9 new outfits*.
 - **Stats** (tiny): items never worn, cost-per-wear if price entered.
@@ -59,18 +59,26 @@ Similarity between candidate and an owned item = weighted match on category (har
 
 Outfit-unlock count = number of valid slot combinations from the closet that include the candidate and pass the same compatibility rules the suggester uses. Compare with the median unlock count for owned items in that category so the verdict is relative to *this* closet.
 
+## Stance on AI in the product
+
+Generative AI carries a reputation for being energy-hungry that sits badly with a sustainability app, so the product should not depend on it. Concretely: every insight the app gives (compatibility, duplicates, verdicts, suggestions, stats) is rule-based over structured tags and stays that way. Photo tagging defaults to classic image processing (dominant colours, no model) with the user filling in the rest; the Claude vision tagger exists as an opt-in for comparison and may be removed. The longer-term plan is a small on-device classifier for the visual attributes (category, colour, pattern, silhouette), trained on labels the app collects from users' own confirmed tags plus permissively-licensed fashion datasets — a few GPU-hours once, then effectively free to run. That's conventional supervised vision, not generative AI, and it keeps photos on the phone.
+
 ## Tech
 
-- Backend: Python 3.11, FastAPI, SQLModel on SQLite, Anthropic SDK for vision tagging (falls back to manual when `ANTHROPIC_API_KEY` is unset). Python so the scorer/recommender can grow into real ML later.
+- Backend: Python 3.11, FastAPI, SQLModel on SQLite. Tagging is pluggable (`FITCHECK_TAGGER=local|claude|none`, default local). Every tagging call is stored with the user's confirmed tags, so the app accumulates its own labeled dataset from day one (`/api/dataset`).
 - Frontend: React + Vite + TypeScript, mobile-first, PWA manifest + service worker, talks to the API over fetch. No UI framework; small hand-written CSS.
 - Dev: `uvicorn` on :8000, Vite dev server on :5173 proxying `/api`.
 
 ## Milestones
 
-1. **Skeleton (this session)** — repo, API with items/outfits/wear/check, frontend with the four screens, AI tagging wired.
+1. **Skeleton (done)** — repo, API with items/outfits/wear/check, frontend with the four screens, local colour tagging, correction logging, golden-case tests, CI.
 2. **Real closet test** — Cassandra catalogs her own wardrobe; fix whatever tagging gets wrong most; tune the duplicate threshold on real data.
 3. **Shopping-check trust** — run 10–20 real "should I buy this" checks; does the verdict match her gut? Adjust scorer.
 4. **Decide** — if the check is useful, move on to background removal, retailer URL import, and deploy (Fly.io / Railway + Vercel).
+
+## Toward our own classifier
+
+Order of operations: (1) collect labels — every confirmed tag set is one, already logged; (2) fix the taxonomy for the visual attributes, silhouette included (fit, length, sleeve, neckline), because the labels are only as good as the vocabulary; (3) bootstrap from a public dataset with a compatible licence to get past the cold start; (4) train a small classifier (frozen compact image encoder + per-attribute heads), evaluate on our own confirmed labels, export to ONNX/Core ML for on-device use. Material stays "suggest then confirm" — fabric is largely invisible at phone resolution. Weather-suitability and occasion are derived from tags (warmth from material+category+layer; occasion from formality+season+pattern) rather than trained as targets. A natural-language "what do I wear to X" query, if ever added, would translate the request into scorer constraints; it does not need to touch garment data.
 
 ## Roadmap ideas (parked, not scoped)
 

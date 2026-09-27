@@ -5,7 +5,7 @@ import os
 from contextlib import asynccontextmanager
 import uuid
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -16,8 +16,8 @@ from PIL import Image, ImageOps
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from . import scoring, tagging
-from .models import (Item, ItemCreate, ItemRead, Outfit, OutfitCreate, ShoppingCheck, WearCreate,
-                     WearLog)
+from .models import (Item, ItemCreate, ItemRead, Outfit, OutfitCreate, ShoppingCheck, TagPrediction,
+                     WearCreate, WearLog)
 
 ROOT = Path(__file__).resolve().parent.parent
 UPLOADS = Path(os.environ.get("FITCHECK_UPLOADS", ROOT / "uploads"))
@@ -53,6 +53,36 @@ def save_photo(upload: UploadFile) -> str:
     name = f"{uuid.uuid4().hex}.jpg"
     img.save(UPLOADS / name, "JPEG", quality=85)
     return f"/uploads/{name}"
+
+
+def save_photo_bytes(data: bytes) -> str:
+    from io import BytesIO
+    img = ImageOps.exif_transpose(Image.open(BytesIO(data))).convert("RGB")
+    img.thumbnail((1024, 1024))
+    name = f"{uuid.uuid4().hex}.jpg"
+    img.save(UPLOADS / name, "JPEG", quality=85)
+    return f"/uploads/{name}"
+
+
+TAG_FIELDS = ["name", "category", "subcategory", "colors", "pattern", "material", "formality", "seasons"]
+
+
+def confirm_prediction(session: Session, prediction_id: Optional[int], confirmed: ItemCreate,
+                       context: str, item_id: Optional[int] = None) -> None:
+    """Record what the user kept after seeing the model's tags. Each changed
+    field is a correction; the whole row is a training example either way."""
+    if prediction_id is None:
+        return
+    pred = session.get(TagPrediction, prediction_id)
+    if pred is None:
+        return
+    conf = confirmed.model_dump(mode="json")
+    pred.confirmed = {k: conf.get(k) for k in TAG_FIELDS}
+    pred.changed_fields = [k for k in TAG_FIELDS if pred.predicted.get(k) != pred.confirmed.get(k)]
+    pred.context = context
+    pred.item_id = item_id
+    pred.confirmed_at = datetime.now(timezone.utc)
+    session.add(pred)
 
 
 def wear_stats(session: Session) -> tuple[dict[int, int], dict[int, date]]:
@@ -93,12 +123,18 @@ def list_items(include_archived: bool = False, session: Session = Depends(get_se
 
 @app.post("/api/items", response_model=ItemRead)
 def create_item(tags: str = Form(...), photo: Optional[UploadFile] = File(None),
-                session: Session = Depends(get_session)):
+                prediction_id: Optional[int] = Form(None), session: Session = Depends(get_session)):
     data = parse_item_form(tags)
     item = Item(**data.model_dump())
+    pred = session.get(TagPrediction, prediction_id) if prediction_id else None
     if photo is not None:
         item.photo_path = save_photo(photo)
+    elif pred is not None and pred.photo_path:
+        item.photo_path = pred.photo_path  # reuse the photo the tagger already stored
     session.add(item)
+    session.commit()
+    session.refresh(item)
+    confirm_prediction(session, prediction_id, data, "item", item.id)
     session.commit()
     session.refresh(item)
     return to_read(item, {}, {})
@@ -134,11 +170,12 @@ def delete_item(item_id: int, session: Session = Depends(get_session)):
 
 @app.get("/api/tagging/status")
 def tagging_status():
-    return {"available": tagging.available(), "model": tagging.MODEL}
+    return {"available": tagging.available(), "backend": tagging.backend(),
+            "uses_llm": tagging.uses_llm(), "text": tagging.uses_llm(), "model": tagging.model_name()}
 
 
 @app.post("/api/tag")
-async def tag_photo(photo: UploadFile = File(...)):
+async def tag_photo(photo: UploadFile = File(...), session: Session = Depends(get_session)):
     data = await photo.read()
     media = photo.content_type or "image/jpeg"
     if media not in {"image/jpeg", "image/png", "image/webp", "image/gif"}:
@@ -149,15 +186,51 @@ async def tag_photo(photo: UploadFile = File(...)):
         img.thumbnail((1024, 1024))
         img.save(buf, "JPEG", quality=85)
         data, media = buf.getvalue(), "image/jpeg"
-    return tagging.tag_image(data, media)
+    result = tagging.tag_image(data, media)
+    if "error" in result:
+        return result
+    # keep the photo + prediction so the user's confirmation becomes a training example
+    pred = TagPrediction(photo_path=save_photo_bytes(data), model=tagging.model_name(), predicted=result)
+    session.add(pred)
+    session.commit()
+    session.refresh(pred)
+    return {**result, "prediction_id": pred.id}
 
 
 @app.post("/api/tag/text")
-def tag_description(body: dict):
+def tag_description(body: dict, session: Session = Depends(get_session)):
     desc = (body.get("description") or "").strip()
     if not desc:
         raise HTTPException(400, "description required")
-    return tagging.tag_text(desc)
+    result = tagging.tag_text(desc)
+    if "error" in result:
+        return result
+    pred = TagPrediction(input_text=desc, model=tagging.model_name(), predicted=result)
+    session.add(pred)
+    session.commit()
+    session.refresh(pred)
+    return {**result, "prediction_id": pred.id}
+
+
+@app.get("/api/dataset")
+def export_dataset(only_confirmed: bool = True, session: Session = Depends(get_session)):
+    """JSONL-ready rows of (photo, predicted, confirmed) for training/eval."""
+    q = select(TagPrediction)
+    if only_confirmed:
+        q = q.where(TagPrediction.confirmed != None)  # noqa: E711
+    rows = [
+        {"id": p.id, "photo_path": p.photo_path, "input_text": p.input_text, "model": p.model,
+         "predicted": p.predicted, "confirmed": p.confirmed, "changed_fields": p.changed_fields,
+         "context": p.context, "item_id": p.item_id, "created_at": p.created_at.isoformat()}
+        for p in session.exec(q)
+    ]
+    n = len(rows)
+    field_err = defaultdict(int)
+    for r in rows:
+        for f in r["changed_fields"]:
+            field_err[f] += 1
+    return {"count": n, "correction_rate_by_field": {f: round(c / n, 3) for f, c in field_err.items()} if n else {},
+            "rows": rows}
 
 
 # --- outfits + wear -----------------------------------------------------------------
@@ -241,8 +314,9 @@ def list_wear(session: Session = Depends(get_session)):
 
 @app.post("/api/check")
 def shopping_check(tags: str = Form(...), photo: Optional[UploadFile] = File(None),
-                   session: Session = Depends(get_session)):
+                   prediction_id: Optional[int] = Form(None), session: Session = Depends(get_session)):
     candidate = parse_item_form(tags)
+    confirm_prediction(session, prediction_id, candidate, "check")
     closet = list(session.exec(select(Item)))
     counts, last = wear_stats(session)
     result = scoring.shopping_verdict(candidate, closet, counts)
@@ -250,8 +324,11 @@ def shopping_check(tags: str = Form(...), photo: Optional[UploadFile] = File(Non
     result["duplicates"] = [{**d, "item": by_id[d["item_id"]]} for d in result["duplicates"]]
     result["closest"] = [{**d, "item": by_id[d["item_id"]]} for d in result["closest"]]
     check = ShoppingCheck(candidate=candidate.model_dump(mode="json"), result=result)
+    pred = session.get(TagPrediction, prediction_id) if prediction_id else None
     if photo is not None:
         check.photo_path = save_photo(photo)
+    elif pred is not None:
+        check.photo_path = pred.photo_path
     session.add(check)
     session.commit()
     session.refresh(check)

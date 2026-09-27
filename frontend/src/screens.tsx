@@ -35,20 +35,21 @@ export function Closet({ items, reload }: { items: Item[]; reload: () => void })
 function AddItemSheet({ onClose }: { onClose: () => void }) {
   const [tags, setTags] = useState<Tags>(emptyTags())
   const [photo, setPhoto] = useState<File | null>(null)
+  const [predictionId, setPredictionId] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const [err, setErr] = useState('')
   const save = async (again: boolean) => {
     setSaving(true); setErr('')
     try {
-      await api.createItem(tags, photo)
-      if (again) { setTags(emptyTags()); setPhoto(null) } else onClose()
+      await api.createItem(tags, photo, predictionId)
+      if (again) { setTags(emptyTags()); setPhoto(null); setPredictionId(null) } else onClose()
     } catch (e) { setErr(String(e)) } finally { setSaving(false) }
   }
   return (
     <div className="sheet" onClick={onClose}>
       <div className="panel" onClick={e => e.stopPropagation()}>
         <div className="row" style={{ marginBottom: 10 }}><h3 className="grow">Add to closet</h3><button className="btn small secondary" onClick={onClose}>Close</button></div>
-        <TagEditor tags={tags} onChange={setTags} photo={photo} onPhoto={setPhoto} />
+        <TagEditor tags={tags} onChange={setTags} photo={photo} onPhoto={setPhoto} onPrediction={setPredictionId} />
         {err && <p className="error">{err}</p>}
         <div className="row">
           <button className="btn grow" disabled={saving} onClick={() => save(false)}>Save</button>
@@ -172,6 +173,7 @@ export function Outfits({ items, reload }: { items: Item[]; reload: () => void }
 export function Check({ items }: { items: Item[] }) {
   const [tags, setTags] = useState<Tags>(emptyTags())
   const [photo, setPhoto] = useState<File | null>(null)
+  const [predictionId, setPredictionId] = useState<number | null>(null)
   const [result, setResult] = useState<CheckResult | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -179,9 +181,9 @@ export function Check({ items }: { items: Item[] }) {
 
   const run = async () => {
     setBusy(true); setErr('')
-    try { setResult(await api.check(tags, photo)) } catch (e) { setErr(String(e)) } finally { setBusy(false) }
+    try { setResult(await api.check(tags, photo, predictionId)) } catch (e) { setErr(String(e)) } finally { setBusy(false) }
   }
-  const reset = () => { setResult(null); setTags(emptyTags()); setPhoto(null) }
+  const reset = () => { setResult(null); setTags(emptyTags()); setPhoto(null); setPredictionId(null) }
   const addAnyway = async () => { await api.createItem(tags, photo); reset() }
 
   if (result) {
@@ -231,7 +233,7 @@ export function Check({ items }: { items: Item[] }) {
   return (
     <div>
       <p className="muted">In a store or on a product page? Snap it or describe it, and see whether your closet already covers it.</p>
-      <TagEditor tags={tags} onChange={setTags} photo={photo} onPhoto={setPhoto} allowText />
+      <TagEditor tags={tags} onChange={setTags} photo={photo} onPhoto={setPhoto} onPrediction={setPredictionId} allowText />
       {err && <p className="error">{err}</p>}
       <button className="btn block" disabled={busy || items.length === 0} onClick={run}>{busy ? 'Checking…' : 'Do I need this?'}</button>
       {items.length === 0 && <p className="muted small">Add some pieces to your closet first.</p>}

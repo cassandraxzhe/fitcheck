@@ -60,6 +60,8 @@ export interface Stats {
   worst_cost_per_wear: { item_id: number; name: string; cost_per_wear: number }[]
 }
 
+export type TagResponse = Partial<Tags> & { error?: string; prediction_id?: number }
+
 export const emptyTags = (): Tags => ({
   name: '', category: 'top', subcategory: '', colors: [], pattern: 'solid', material: '',
   formality: 2, seasons: [...SEASONS], brand: null, price: null, notes: '',
@@ -72,25 +74,26 @@ async function j<T>(r: Response): Promise<T> {
 
 export const api = {
   items: () => fetch('/api/items').then(j<Item[]>),
-  createItem: (tags: Tags, photo?: File | null) => {
+  createItem: (tags: Tags, photo?: File | null, predictionId?: number | null) => {
     const fd = new FormData()
     fd.append('tags', JSON.stringify(tags))
     if (photo) fd.append('photo', photo)
+    if (predictionId) fd.append('prediction_id', String(predictionId))
     return fetch('/api/items', { method: 'POST', body: fd }).then(j<Item>)
   },
   updateItem: (id: number, patch: Partial<Item>) =>
     fetch(`/api/items/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) }).then(j<Item>),
   deleteItem: (id: number) => fetch(`/api/items/${id}`, { method: 'DELETE' }).then(j<{ ok: true }>),
 
-  taggingStatus: () => fetch('/api/tagging/status').then(j<{ available: boolean; model: string }>),
+  taggingStatus: () => fetch('/api/tagging/status').then(j<{ available: boolean; backend: string; uses_llm: boolean; text: boolean; model: string }>),
   tagPhoto: (photo: File) => {
     const fd = new FormData()
     fd.append('photo', photo)
-    return fetch('/api/tag', { method: 'POST', body: fd }).then(j<Partial<Tags> & { error?: string }>)
+    return fetch('/api/tag', { method: 'POST', body: fd }).then(j<TagResponse>)
   },
   tagText: (description: string) =>
     fetch('/api/tag/text', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ description }) })
-      .then(j<Partial<Tags> & { error?: string }>),
+      .then(j<TagResponse>),
 
   outfits: () => fetch('/api/outfits').then(j<Outfit[]>),
   createOutfit: (item_ids: number[], name = '', source = 'manual') =>
@@ -100,10 +103,11 @@ export const api = {
   logWear: (body: { outfit_id?: number; item_ids?: number[] }) =>
     fetch('/api/wear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(j),
 
-  check: (tags: Tags, photo?: File | null) => {
+  check: (tags: Tags, photo?: File | null, predictionId?: number | null) => {
     const fd = new FormData()
     fd.append('tags', JSON.stringify(tags))
     if (photo) fd.append('photo', photo)
+    if (predictionId) fd.append('prediction_id', String(predictionId))
     return fetch('/api/check', { method: 'POST', body: fd }).then(j<CheckResult>)
   },
   stats: () => fetch('/api/stats').then(j<Stats>),

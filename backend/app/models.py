@@ -81,6 +81,25 @@ class WearCreate(SQLModel):
     worn_on: Optional[date] = None
 
 
+class TagPrediction(SQLModel, table=True):
+    """One auto-tagging call and, once the user confirms, what they actually kept.
+
+    This is the training-data pipeline: (photo, predicted, confirmed) triples.
+    `confirmed` stays null if the user abandoned the flow.
+    """
+    id: Optional[int] = Field(default=None, primary_key=True)
+    photo_path: Optional[str] = None  # null for text-description tagging
+    input_text: Optional[str] = None
+    model: str = ""
+    predicted: dict = Field(default_factory=dict, sa_column=Column(JSON))
+    confirmed: Optional[dict] = Field(default=None, sa_column=Column(JSON(none_as_null=True)))
+    changed_fields: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    context: str = ""  # "item" | "check"
+    item_id: Optional[int] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    confirmed_at: Optional[datetime] = None
+
+
 class ShoppingCheck(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     candidate: dict = Field(default_factory=dict, sa_column=Column(JSON))

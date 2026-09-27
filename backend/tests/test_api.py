@@ -54,9 +54,67 @@ def test_full_loop():
         st = client.get("/api/stats").json()
         assert st["item_count"] == 5 and st["never_worn_count"] == 2 and st["checks_run"] == 2
 
-def test_tagging_without_key():
+def test_local_tagger_is_default_and_needs_no_llm():
+    from io import BytesIO
+    from PIL import Image
     os.environ.pop("ANTHROPIC_API_KEY", None)
+    os.environ.pop("FITCHECK_TAGGER", None)
     with client:
-        assert client.get("/api/tagging/status").json()["available"] is False
+        st = client.get("/api/tagging/status").json()
+        assert st["backend"] == "local" and st["uses_llm"] is False and st["available"] is True
+        # a plain olive swatch should come back as olive, with no model involved
+        buf = BytesIO(); Image.new("RGB", (200, 200), (105, 110, 60)).save(buf, "JPEG")
+        r = client.post("/api/tag", files={"photo": ("x.jpg", buf.getvalue(), "image/jpeg")}).json()
+        assert r["colors"][0] == "olive" and r["tagger"] == "local" and r["prediction_id"]
+        # text tagging is LLM-only, so it's off here
         r = client.post("/api/tag/text", json={"description": "red dress"}).json()
         assert "error" in r
+
+
+def test_claude_backend_requires_key():
+    os.environ.pop("ANTHROPIC_API_KEY", None)
+    os.environ["FITCHECK_TAGGER"] = "claude"
+    try:
+        with client:
+            assert client.get("/api/tagging/status").json()["backend"] == "local"  # silently falls back
+    finally:
+        os.environ.pop("FITCHECK_TAGGER", None)
+
+
+def test_correction_logging(monkeypatch):
+    """A tag prediction the user edits before saving becomes a labeled example."""
+    import json
+    from io import BytesIO
+    from PIL import Image
+    import app.tagging as tagging
+
+    fake = {"name": "Navy tee", "category": "top", "subcategory": "t-shirt", "colors": ["navy"],
+            "pattern": "solid", "material": "cotton", "formality": 2, "seasons": ["spring", "summer", "fall", "winter"]}
+    monkeypatch.setattr(tagging, "tag_image", lambda data, media: dict(fake))
+    monkeypatch.setattr(tagging, "tag_text", lambda desc: dict(fake))
+
+    buf = BytesIO(); Image.new("RGB", (64, 64), (20, 30, 80)).save(buf, "JPEG")
+    with client:
+        r = client.post("/api/tag", files={"photo": ("x.jpg", buf.getvalue(), "image/jpeg")}).json()
+        assert r["prediction_id"]
+        pid = r["prediction_id"]
+
+        # user corrects colour (navy -> black) and material, keeps the rest
+        confirmed = {**fake, "colors": ["black"], "material": "jersey", "brand": None, "price": None, "notes": ""}
+        item = client.post("/api/items", data={"tags": json.dumps(confirmed), "prediction_id": str(pid)}).json()
+        assert item["photo_path"] and item["photo_path"].startswith("/uploads/")  # reused the tagger's photo
+
+        ds = client.get("/api/dataset").json()
+        assert ds["count"] == 1
+        row = ds["rows"][0]
+        assert sorted(row["changed_fields"]) == ["colors", "material"]
+        assert row["predicted"]["colors"] == ["navy"] and row["confirmed"]["colors"] == ["black"]
+        assert row["context"] == "item" and row["item_id"] == item["id"]
+        assert ds["correction_rate_by_field"]["colors"] == 1.0
+
+        # text-tagged shopping check with no edits -> logged as an agreement
+        r2 = client.post("/api/tag/text", json={"description": "navy tee"}).json()
+        client.post("/api/check", data={"tags": json.dumps({**fake, "brand": None, "price": None, "notes": ""}),
+                                        "prediction_id": str(r2["prediction_id"])})
+        ds = client.get("/api/dataset").json()
+        assert ds["count"] == 2 and ds["rows"][1]["changed_fields"] == [] and ds["rows"][1]["context"] == "check"

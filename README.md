@@ -12,9 +12,10 @@ Backend (FastAPI, SQLite):
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-export ANTHROPIC_API_KEY=sk-ant-...   # optional; enables AI auto-tagging from photos
 uvicorn app.main:app --reload --port 8000
 ```
+
+Photo tagging defaults to `FITCHECK_TAGGER=local`: dominant colours are extracted with plain image processing (no model), and you fill in the rest. The LLM backend is opt-in: `FITCHECK_TAGGER=claude` plus `ANTHROPIC_API_KEY`. `FITCHECK_TAGGER=none` turns automatic tagging off entirely.
 
 Frontend (React + Vite):
 
@@ -32,14 +33,15 @@ Demo closet with placeholder swatches:
 cd backend && python seed.py
 ```
 
-Tests: `cd backend && pytest`.
+Tests: `cd backend && pytest`. `tests/test_scoring.py` holds golden verdict cases — add one whenever the app gets a verdict wrong. CI runs both suites on every push.
 
 ## Layout
 
 ```
 backend/app/models.py    SQLModel tables: Item, Outfit, WearLog, ShoppingCheck
 backend/app/scoring.py   rule-based colour/formality/season compatibility, duplicate detection, verdicts
-backend/app/tagging.py   Claude vision auto-tagging (falls back to manual when no API key)
+backend/app/localtag.py  no-model colour extraction (default tagger)
+backend/app/tagging.py   tagger switch; optional Claude vision backend
 backend/app/main.py      API routes
 frontend/src/api.ts      typed client
 frontend/src/screens.tsx Closet, Outfits, Check, Stats
@@ -51,7 +53,8 @@ frontend/src/screens.tsx Closet, Outfits, Check, Stats
 |---|---|---|
 | GET/POST | `/api/items` | list / add (multipart: `tags` JSON + optional `photo`) |
 | PATCH/DELETE | `/api/items/{id}` | edit / remove |
-| POST | `/api/tag`, `/api/tag/text` | auto-tag a photo or description |
+| POST | `/api/tag`, `/api/tag/text` | auto-tag a photo (or description, LLM backend only); returns a `prediction_id` |
+| GET | `/api/dataset` | every (photo, predicted, confirmed) triple with per-field correction rates — the training/eval set |
 | GET/POST | `/api/outfits` | saved outfits |
 | GET | `/api/outfits/suggest?n=5` | compatible outfits from the closet, favouring unworn pieces |
 | POST | `/api/wear` | log a wear (`outfit_id` and/or `item_ids`) |
