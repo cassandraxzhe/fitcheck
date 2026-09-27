@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+backend/fitcheck.db
+backend/uploads/
+node_modules/
+frontend/dist/
+frontend/dev-dist/
+.env
