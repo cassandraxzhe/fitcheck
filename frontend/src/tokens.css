@@ -1,0 +1,93 @@
+/* FitCheck design tokens — "Oat & ink". See docs/design-brief.md. Change the theme here, nowhere else. */
+
+:root {
+  /* colour */
+  --ground: #F3EDE3;
+  --surface: #FFFBF4;
+  --ink: #2B241D;
+  --ink-2: #4A4138;
+  --muted: #6E6257;
+  --line: #D9CFC0;
+  --line-soft: #E6DDCE;
+  --clay: #B8562E;
+  --clay-ink: #FFF7EE;
+  --clay-soft: #E8C9B5;
+  --moss: #5E6B3F;
+  --moss-ink: #3F4A2B;
+  --moss-bg: #E9F0DF;
+  --on-dark: #F3EDE3;
+  --on-dark-2: #D9CFC0;
+  --on-dark-label: #E8C9B5;
+  --dark-card: #2B241D;
+
+  /* type */
+  --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-text: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fs-verdict: clamp(52px, 14vw, 68px);
+  --fs-hero: clamp(34px, 9.5vw, 44px);
+  --fs-title: clamp(28px, 7.5vw, 34px);
+  --fs-stat: clamp(28px, 8vw, 36px);
+  --fs-quote: 17px;
+  --fs-body: 14px;
+  --fs-ui: 14px;
+  --fs-label: 11px;
+  --fs-caption: 11px;
+  --track-label: 0.12em;
+
+  /* space and shape */
+  --gutter: 24px;
+  --r-card: 20px;
+  --r-tile: 14px;
+  --r-pill: 999px;
+  --tap: 44px;
+  --tap-lg: 52px;
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 200ms;
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #1A1714;
+    --surface: #241F1B;
+    --ink: #F3EDE3;
+    --ink-2: #D9CFC0;
+    --muted: #A89B8A;
+    --line: #3A332C;
+    --line-soft: #2E2823;
+    --clay: #E8956B;
+    --clay-ink: #2B1A12;
+    --clay-soft: #B8562E;
+    --moss: #A3B082;
+    --moss-ink: #C9D3B5;
+    --moss-bg: #2A3123;
+    --dark-card: #0F0D0B;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #1A1714;
+  --surface: #241F1B;
+  --ink: #F3EDE3;
+  --ink-2: #D9CFC0;
+  --muted: #A89B8A;
+  --line: #3A332C;
+  --line-soft: #2E2823;
+  --clay: #E8956B;
+  --clay-ink: #2B1A12;
+  --clay-soft: #B8562E;
+  --moss: #A3B082;
+  --moss-ink: #C9D3B5;
+  --moss-bg: #2A3123;
+  --dark-card: #0F0D0B;
+}
+
+@media (min-width: 1024px) {
+  :root { --gutter: 32px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0ms; }
+}
