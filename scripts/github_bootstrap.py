@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -71,6 +72,9 @@ def main() -> None:
     ap.add_argument("--project-title", default="FitCheck roadmap")
     a = ap.parse_args()
     DRY = a.dry_run
+    if not DRY and shutil.which("gh") is None:
+        sys.exit("The GitHub CLI (gh) is not installed. macOS: brew install gh, then gh auth login "
+                 "(and gh auth refresh -s project for the board). See https://cli.github.com")
     spec = yaml.safe_load(Path(a.file).read_text())
     owner = a.repo.split("/")[0]
 
