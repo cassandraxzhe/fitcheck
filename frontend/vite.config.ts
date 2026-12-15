@@ -11,14 +11,17 @@ export default defineConfig({
         name: 'FitCheck',
         short_name: 'FitCheck',
         description: 'Know your closet. Buy less.',
-        theme_color: '#1f1d1a',
-        background_color: '#f6f3ee',
+        theme_color: '#F3EDE3',
+        background_color: '#F3EDE3',
         display: 'standalone',
         icons: [
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
         ],
       },
-      workbox: { navigateFallbackDenylist: [/^\/api/, /^\/uploads/] },
+      workbox: {
+        navigateFallbackDenylist: [/^\/api/, /^\/uploads/],
+        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+      },
     }),
   ],
   server: {
