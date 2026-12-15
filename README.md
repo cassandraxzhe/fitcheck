@@ -43,8 +43,11 @@ backend/app/scoring.py   rule-based colour/formality/season compatibility, dupli
 backend/app/localtag.py  no-model colour extraction (default tagger)
 backend/app/tagging.py   tagger switch; optional Claude vision backend
 backend/app/main.py      API routes
+frontend/src/tokens.css  design tokens (the only place the theme lives; see docs/design-brief.md)
 frontend/src/api.ts      typed client
-frontend/src/screens.tsx Closet, Outfits, Check, Stats
+frontend/src/Home.tsx    check-first home + verdict sheet
+frontend/src/screens.tsx Closet, Outfits, You
+frontend/src/Onboarding.tsx first-run flow
 ```
 
 ## API
