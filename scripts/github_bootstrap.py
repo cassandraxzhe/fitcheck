@@ -115,7 +115,9 @@ def main() -> None:
             args += ["--label", lab]
         url = gh(*args).strip()
         created.append(url)
-        print(f"  + {i['title']}" + (f"  -> {url}" if url else ""))
+        if i.get("done") and url:
+            gh("issue", "close", url, "-R", a.repo, "-c", "Done before the tracker existed; closed for history.")
+        print(f"  {'✓' if i.get('done') else '+'} {i['title']}" + (f"  -> {url}" if url else ""))
 
     # ---- project board
     if a.no_project:

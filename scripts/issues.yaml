@@ -1,5 +1,5 @@
 # Source of truth for the GitHub issue bootstrap. Edit here, then run scripts/github-bootstrap.sh.
-# Fields: title, milestone, labels (list), body (markdown), optional size (S/M/L).
+# Fields: title, milestone, labels (list), body (markdown), optional size (S/M/L), optional done (created then closed, for history).
 
 labels:
   - { name: "area: frontend",  color: "1d76db", description: "React PWA" }
@@ -53,30 +53,35 @@ issues:
 
   # ---------------------------------------------------------------- M1
   - title: "Choose visual direction from mockups and write the design brief"
+    done: true
     milestone: "M1 Redesign"
     labels: ["area: design", "type: research"]
     size: S
     body: |
       Review the two mockup directions (warm craft, editorial). Pick one or a blend. Write `docs/design-brief.md`: principles, palette, type scale, spacing, radii, elevation, motion rules, tone of voice for verdict copy.
   - title: "Design tokens: single CSS custom-property source, light + dark"
+    done: true
     milestone: "M1 Redesign"
     labels: ["area: frontend", "area: design", "type: feature"]
     size: M
     body: |
       Replace the ad-hoc `:root` variables with a token file (colour, type, space, radius, shadow, motion). Dark mode via `prefers-color-scheme` plus a manual override. Document in the brief.
   - title: "Typography: self-hosted display + text faces, fluid type scale"
+    done: true
     milestone: "M1 Redesign"
     labels: ["area: frontend", "area: design"]
     size: S
     body: |
       Pick faces per the brief (open-licence, self-hosted, subset). Fluid `clamp()` scale. Check legibility of verdict headlines at phone width.
   - title: "New information architecture: check-first home"
+    done: true
     milestone: "M1 Redesign"
     labels: ["area: frontend", "area: design", "type: feature"]
     size: L
     body: |
       Home becomes the shopping check (camera button front and centre) with 'today's outfit' and closet health below it. Closet, Outfits and Insights move to secondary navigation. Rationale: the check is the product; the closet is infrastructure.
   - title: "First-run onboarding flow"
+    done: true
     milestone: "M1 Redesign"
     labels: ["area: frontend", "type: feature"]
     size: M
@@ -89,6 +94,7 @@ issues:
     body: |
       Take N photos in a row, then swipe through assigning category + confirming colour. Everything else optional. Backend: batch create endpoint.
   - title: "Desktop / tablet layout"
+    done: true
     milestone: "M1 Redesign"
     labels: ["area: frontend", "area: design"]
     size: M
@@ -101,6 +107,7 @@ issues:
     body: |
       Centre-crop + subtle vignette so mixed phone photos read as a consistent grid. No ML background removal yet (see M5 later). Store a 256px thumbnail alongside the 1024px photo.
   - title: "Verdict screen redesign: explain *why*"
+    done: true
     milestone: "M1 Redesign"
     labels: ["area: frontend", "area: design", "area: scoring"]
     size: M
@@ -113,6 +120,7 @@ issues:
     body: |
       Colour contrast on verdict cards, focus rings, `prefers-reduced-motion`, labels on icon-only buttons.
   - title: "App icon, splash, and PWA manifest refresh"
+    done: true
     milestone: "M1 Redesign"
     labels: ["area: design", "type: chore", "good first task"]
     size: S
@@ -151,6 +159,7 @@ issues:
     body: |
       Add every wrong verdict from M2 to `tests/test_scoring.py` as an `xfail` with the reason, so M3 can turn them green one by one.
   - title: "Item edit screen"
+    done: true
     milestone: "M2 Real closet"
     labels: ["area: frontend", "type: feature", "good first task"]
     size: S
