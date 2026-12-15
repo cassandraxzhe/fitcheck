@@ -1,0 +1,316 @@
+# Source of truth for the GitHub issue bootstrap. Edit here, then run scripts/github-bootstrap.sh.
+# Fields: title, milestone, labels (list), body (markdown), optional size (S/M/L).
+
+labels:
+  - { name: "area: frontend",  color: "1d76db", description: "React PWA" }
+  - { name: "area: backend",   color: "0e8a16", description: "FastAPI / data model" }
+  - { name: "area: scoring",   color: "fbca04", description: "Compatibility, duplicates, verdicts" }
+  - { name: "area: ml",        color: "d93f0b", description: "Dataset, taxonomy, classifier" }
+  - { name: "area: design",    color: "c5def5", description: "Visual identity, IA, UX" }
+  - { name: "area: infra",     color: "5319e7", description: "CI, deploy, auth, storage" }
+  - { name: "type: feature",   color: "a2eeef", description: "New capability" }
+  - { name: "type: chore",     color: "e4e669", description: "Maintenance, tooling" }
+  - { name: "type: research",  color: "f9d0c4", description: "Investigate before building" }
+  - { name: "type: bug",       color: "b60205", description: "Something is wrong" }
+  - { name: "later",           color: "ededed", description: "Parked idea, not scheduled" }
+  - { name: "good first task", color: "7057ff", description: "Small and self-contained" }
+
+milestones:
+  - { title: "M0 Foundation",            due: "2026-12-21", description: "Repo on GitHub, CI green, tracker in use." }
+  - { title: "M1 Redesign",              due: "2027-01-18", description: "New visual identity and information architecture." }
+  - { title: "M2 Real closet",           due: "2027-01-31", description: "Three real wardrobes catalogued; verdict failures documented." }
+  - { title: "M3 Trustworthy verdicts",  due: "2027-02-28", description: "Scorer tuned on real data; wears and cost-per-wear first-class." }
+  - { title: "M4 Deployed",              due: "2027-03-31", description: "Hosted, multi-user, installable from a URL." }
+  - { title: "M5 Own classifier",        due: "2027-05-31", description: "On-device classifier for visual attributes." }
+  - { title: "Later",                    due: null,         description: "Parked ideas." }
+
+issues:
+  # ---------------------------------------------------------------- M0
+  - title: "Push repo to GitHub and confirm CI is green"
+    milestone: "M0 Foundation"
+    labels: ["area: infra", "type: chore", "good first task"]
+    size: S
+    body: |
+      Push `main`, confirm both CI jobs (pytest, tsc + vite build) pass. Enable branch protection on `main` requiring CI.
+  - title: "Add CONTRIBUTING.md with conventions"
+    milestone: "M0 Foundation"
+    labels: ["type: chore", "good first task"]
+    size: S
+    body: |
+      Branch naming, commit style, how to add a golden case, how to run both servers, where the dataset export lives. Short; future-you is the audience.
+  - title: "Set up GitHub Project board with status + milestone views"
+    milestone: "M0 Foundation"
+    labels: ["type: chore"]
+    size: S
+    body: |
+      Board columns: Backlog / Next / In progress / Done. Add a table view grouped by milestone. The bootstrap script creates the project; this issue is the manual polish (field for size, saved views).
+  - title: "Record a 2-minute walkthrough video of the current prototype"
+    milestone: "M0 Foundation"
+    labels: ["type: chore", "area: design"]
+    size: S
+    body: |
+      Before the redesign replaces it, capture the current flows for later comparison and for the design brief.
+
+  # ---------------------------------------------------------------- M1
+  - title: "Choose visual direction from mockups and write the design brief"
+    milestone: "M1 Redesign"
+    labels: ["area: design", "type: research"]
+    size: S
+    body: |
+      Review the two mockup directions (warm craft, editorial). Pick one or a blend. Write `docs/design-brief.md`: principles, palette, type scale, spacing, radii, elevation, motion rules, tone of voice for verdict copy.
+  - title: "Design tokens: single CSS custom-property source, light + dark"
+    milestone: "M1 Redesign"
+    labels: ["area: frontend", "area: design", "type: feature"]
+    size: M
+    body: |
+      Replace the ad-hoc `:root` variables with a token file (colour, type, space, radius, shadow, motion). Dark mode via `prefers-color-scheme` plus a manual override. Document in the brief.
+  - title: "Typography: self-hosted display + text faces, fluid type scale"
+    milestone: "M1 Redesign"
+    labels: ["area: frontend", "area: design"]
+    size: S
+    body: |
+      Pick faces per the brief (open-licence, self-hosted, subset). Fluid `clamp()` scale. Check legibility of verdict headlines at phone width.
+  - title: "New information architecture: check-first home"
+    milestone: "M1 Redesign"
+    labels: ["area: frontend", "area: design", "type: feature"]
+    size: L
+    body: |
+      Home becomes the shopping check (camera button front and centre) with 'today's outfit' and closet health below it. Closet, Outfits and Insights move to secondary navigation. Rationale: the check is the product; the closet is infrastructure.
+  - title: "First-run onboarding flow"
+    milestone: "M1 Redesign"
+    labels: ["area: frontend", "type: feature"]
+    size: M
+    body: |
+      Empty-state that explains the loop in three screens and gets the user to add their first 10 items fast (bulk camera mode, minimal tags: category + colour only, refine later). Goal: a useful closet in under ten minutes.
+  - title: "Bulk add mode: camera burst with per-photo quick tags"
+    milestone: "M1 Redesign"
+    labels: ["area: frontend", "area: backend", "type: feature"]
+    size: M
+    body: |
+      Take N photos in a row, then swipe through assigning category + confirming colour. Everything else optional. Backend: batch create endpoint.
+  - title: "Desktop / tablet layout"
+    milestone: "M1 Redesign"
+    labels: ["area: frontend", "area: design"]
+    size: M
+    body: |
+      Sidebar nav, multi-column closet grid, outfit builder with drag-and-drop. Phone layout stays primary.
+  - title: "Item tiles: background-aware thumbnails"
+    milestone: "M1 Redesign"
+    labels: ["area: frontend", "area: backend", "type: feature"]
+    size: M
+    body: |
+      Centre-crop + subtle vignette so mixed phone photos read as a consistent grid. No ML background removal yet (see M5 later). Store a 256px thumbnail alongside the 1024px photo.
+  - title: "Verdict screen redesign: explain *why*"
+    milestone: "M1 Redesign"
+    labels: ["area: frontend", "area: design", "area: scoring"]
+    size: M
+    body: |
+      Verdict card shows the three inputs that drove it (duplicates, pairings, closet baseline) as plain sentences, not just numbers. Tone per the brief: never scolding.
+  - title: "Accessibility pass: Lighthouse ≥ 95, keyboard nav, reduced motion"
+    milestone: "M1 Redesign"
+    labels: ["area: frontend", "type: chore"]
+    size: S
+    body: |
+      Colour contrast on verdict cards, focus rings, `prefers-reduced-motion`, labels on icon-only buttons.
+  - title: "App icon, splash, and PWA manifest refresh"
+    milestone: "M1 Redesign"
+    labels: ["area: design", "type: chore", "good first task"]
+    size: S
+    body: |
+      Icon in the new identity (maskable), splash colours, theme-color per mode.
+
+  # ---------------------------------------------------------------- M2
+  - title: "Catalogue Cassandra's wardrobe end to end"
+    milestone: "M2 Real closet"
+    labels: ["type: research"]
+    size: L
+    body: |
+      Use the app as a user would. Keep a running log of every friction point and every wrong tag in `docs/field-notes.md`. This issue is done when ≥ 80% of items are in with photos.
+  - title: "Recruit two friends and catalogue their closets"
+    milestone: "M2 Real closet"
+    labels: ["type: research"]
+    size: M
+    body: |
+      Different body types, styles, and closet sizes. Watch them use onboarding without helping. Notes to `docs/field-notes.md`.
+  - title: "Local colour tagger: handle cluttered backgrounds"
+    milestone: "M2 Real closet"
+    labels: ["area: backend", "area: ml", "type: feature"]
+    size: M
+    body: |
+      Current centre-crop heuristic fails on hangers, patterned bedding, and skin. Options in order of cost: saliency-weighted crop, GrabCut seeded from centre, a tiny segmentation model (last resort, still not generative). Measure against field-note failures.
+  - title: "Log 20+ real shopping checks and grade each verdict"
+    milestone: "M2 Real closet"
+    labels: ["area: scoring", "type: research"]
+    size: M
+    body: |
+      In stores and on product pages. For each: the verdict, Cassandra's gut call, and whether she bought it. Every disagreement becomes a golden case.
+  - title: "Export field-note failures into golden cases"
+    milestone: "M2 Real closet"
+    labels: ["area: scoring", "type: chore"]
+    size: S
+    body: |
+      Add every wrong verdict from M2 to `tests/test_scoring.py` as an `xfail` with the reason, so M3 can turn them green one by one.
+  - title: "Item edit screen"
+    milestone: "M2 Real closet"
+    labels: ["area: frontend", "type: feature", "good first task"]
+    size: S
+    body: |
+      The prototype can archive/delete but not edit tags after creation. Reuse `TagEditor`. Log the edit as a correction if a prediction exists.
+  - title: "Data export / import (JSON + photos zip)"
+    milestone: "M2 Real closet"
+    labels: ["area: backend", "type: feature"]
+    size: S
+    body: |
+      Users should own their data; also needed to move closets to the hosted version in M4.
+
+  # ---------------------------------------------------------------- M3
+  - title: "Warmth / purpose attribute and its role in compatibility"
+    milestone: "M3 Trustworthy verdicts"
+    labels: ["area: scoring", "area: backend", "type: feature"]
+    size: M
+    body: |
+      Derive a 1–5 warmth from material + category + layer, user-overridable. Outfits with mismatched warmth (ski jacket over a linen shirt) score down. Fixes the documented ski-jacket golden case.
+  - title: "Silhouette attributes: fit, length, rise, sleeve, neckline"
+    milestone: "M3 Trustworthy verdicts"
+    labels: ["area: scoring", "area: ml", "type: feature"]
+    size: M
+    body: |
+      Add to the data model and TagEditor (optional fields). Fix the taxonomy here; M5 trains on it. Compatibility rules: proportion pairing (oversized top + slim bottom, etc.).
+  - title: "Closet-relative baselines and verdict thresholds from real data"
+    milestone: "M3 Trustworthy verdicts"
+    labels: ["area: scoring"]
+    size: M
+    body: |
+      Replace hand-set thresholds (0.75 duplicate, 0.62 outfit) with values fit to M2's graded checks. Keep them as named constants with a comment on where they came from.
+  - title: "Wears and cost-per-wear as a first-class screen"
+    milestone: "M3 Trustworthy verdicts"
+    labels: ["area: frontend", "area: backend", "type: feature"]
+    size: M
+    body: |
+      Per-item wear history, cost per wear, 'not worn in 90 days' list, and a closet-level trend. Surface cost-per-wear of similar items inside the shopping check ('your last three sweaters average $40/wear').
+  - title: "Outfit suggestions: diversity and recency"
+    milestone: "M3 Trustworthy verdicts"
+    labels: ["area: scoring", "type: feature"]
+    size: S
+    body: |
+      Don't resuggest what was worn this week; vary across suggestions; let the user pin one item and suggest around it.
+  - title: "Verdict explanation copy system"
+    milestone: "M3 Trustworthy verdicts"
+    labels: ["area: scoring", "area: design"]
+    size: S
+    body: |
+      Templated sentences per reason code, reviewed for tone. Unit-test that every verdict path produces an explanation.
+
+  # ---------------------------------------------------------------- M4
+  - title: "Hosting plan and cost estimate"
+    milestone: "M4 Deployed"
+    labels: ["area: infra", "type: research"]
+    size: S
+    body: |
+      Compare Fly.io / Railway / a small VPS for the API, object storage for photos (R2/S3), Postgres vs SQLite-with-Litestream. Target: < $15/month at 50 users.
+  - title: "Auth: passkeys with magic-link fallback"
+    milestone: "M4 Deployed"
+    labels: ["area: backend", "area: infra", "type: feature"]
+    size: L
+    body: |
+      Per-user data isolation on every table. No passwords. Session cookies, CSRF. Migration path for the single-user prototype DB.
+  - title: "Photo storage: object store + signed URLs + thumbnails"
+    milestone: "M4 Deployed"
+    labels: ["area: backend", "area: infra"]
+    size: M
+    body: |
+      Move off local disk. Generate thumbnails on upload. Strip EXIF location data.
+  - title: "Postgres migration with Alembic"
+    milestone: "M4 Deployed"
+    labels: ["area: backend", "area: infra"]
+    size: M
+    body: |
+      Alembic baseline from current SQLModel metadata; JSON columns → JSONB; keep SQLite for local dev.
+  - title: "Production deploy with HTTPS, CD from main"
+    milestone: "M4 Deployed"
+    labels: ["area: infra"]
+    size: M
+    body: |
+      Frontend on static hosting, API on the chosen host, GitHub Actions deploy on green `main`. HTTPS unlocks iOS camera capture.
+  - title: "PWA install prompt, offline shell, and update flow"
+    milestone: "M4 Deployed"
+    labels: ["area: frontend", "type: feature"]
+    size: S
+    body: |
+      Install nudge after first saved item; app shell cached; clear 'update available' banner.
+  - title: "Privacy policy and data deletion"
+    milestone: "M4 Deployed"
+    labels: ["area: backend", "type: chore"]
+    size: S
+    body: |
+      Plain-language policy. Delete-account endpoint that removes rows and photos. Correction dataset only retains data from users who opt in.
+
+  # ---------------------------------------------------------------- M5
+  - title: "Freeze the visual-attribute taxonomy (v1)"
+    milestone: "M5 Own classifier"
+    labels: ["area: ml", "type: research"]
+    size: S
+    body: |
+      Category, subcategory list, colour vocabulary, pattern, silhouette attributes. Written down in `ml/TAXONOMY.md` with examples. Changing it later invalidates labels, so do it once.
+  - title: "Dataset export pipeline and label QA"
+    milestone: "M5 Own classifier"
+    labels: ["area: ml", "area: backend"]
+    size: M
+    body: |
+      Export confirmed (photo, labels) from opted-in users to a versioned dataset. Spot-check tool for label quality. Train/val/test split by user, not by item.
+  - title: "Evaluate public fashion datasets for bootstrapping"
+    milestone: "M5 Own classifier"
+    labels: ["area: ml", "type: research"]
+    size: S
+    body: |
+      DeepFashion2, Fashionpedia, others: licence compatibility, label overlap with our taxonomy, domain gap (studio vs phone photos). Decide which, if any, to pretrain on.
+  - title: "Train v0 classifier: compact encoder + per-attribute heads"
+    milestone: "M5 Own classifier"
+    labels: ["area: ml"]
+    size: L
+    body: |
+      Frozen small encoder (MobileNetV3 / EfficientNet-Lite / small ViT), linear heads for category, colour, pattern, silhouette. Report accuracy per attribute vs the local tagger baseline. Training budget target: a few GPU-hours.
+  - title: "Export to ONNX and run in-browser with ONNX Runtime Web"
+    milestone: "M5 Own classifier"
+    labels: ["area: ml", "area: frontend"]
+    size: M
+    body: |
+      Quantised model under 10 MB, inference < 300 ms on a mid-range phone. Falls back to local colour tagger if WebGPU/WASM unavailable.
+  - title: "Suggest-then-confirm UX for model predictions"
+    milestone: "M5 Own classifier"
+    labels: ["area: frontend", "area: ml"]
+    size: S
+    body: |
+      Predictions pre-fill the TagEditor with a confidence hint; low-confidence fields are left blank rather than guessed. Every confirmation logs a correction row as today.
+
+  # ---------------------------------------------------------------- Later
+  - title: "Weather-aware outfit suggestions"
+    milestone: "Later"
+    labels: ["later", "type: feature"]
+    body: |
+      Filter suggestions by local forecast using the warmth attribute. Derived, not trained.
+  - title: "Automatic outfit logging from mirror photos"
+    milestone: "Later"
+    labels: ["later", "type: feature", "area: ml"]
+    body: |
+      Detect which closet items appear in a full-body photo → suggest → confirm → log wear. Hard matching problem; depends on M5.
+  - title: "Style analytics over the wear log"
+    milestone: "Later"
+    labels: ["later", "type: feature"]
+    body: |
+      Favourite colours, brands, silhouettes; worn vs owned; seasonal patterns. Falls out of the wear log.
+  - title: "Mending and repair guidance"
+    milestone: "Later"
+    labels: ["later", "type: feature"]
+    body: |
+      Photo of a tear/button/pilling → fixable at home? short guide; what to ask a tailor. Could ship standalone; no closet dependency.
+  - title: "Size and measurement profile"
+    milestone: "Later"
+    labels: ["later", "type: feature"]
+    body: |
+      Body measurements and known-good sizes per brand so the check can also say what size to buy. Local-only, sensitive data.
+  - title: "Marketplace for unworn items"
+    milestone: "Later"
+    labels: ["later", "type: feature"]
+    body: |
+      The never-worn list as an on-ramp to resale. Payments, shipping, trust, moderation: very far out.

@@ -2,7 +2,7 @@
 
 Know your closet. Buy less. A mobile-first PWA for cataloguing your wardrobe, building outfits from what you own, and checking a potential purchase against your closet before you buy it.
 
-See `PLAN.md` for the product plan, prototype scope, and roadmap.
+See `PLAN.md` for the product plan and prototype scope, `ROADMAP.md` for milestones. Work is tracked as GitHub issues + a project board; `scripts/issues.yaml` is the source and `scripts/github_bootstrap.py` creates everything (`--dry-run` to preview).
 
 ## Run it
 
