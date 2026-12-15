@@ -1,10 +1,10 @@
 # FitCheck Roadmap
 
-Last revised 2026-12-14. Tracked on GitHub: milestones below are GitHub milestones, each task is an issue, and the project board groups them by status. `scripts/github-bootstrap.sh` creates all of it from `scripts/issues.yaml`.
+Last revised 2026-12-15. Tracked on GitHub: milestones below are GitHub milestones, each task is an issue, and the project board groups them by status. `scripts/github_bootstrap.py` creates all of it from `scripts/issues.yaml`.
 
 ## Where we are
 
-The September prototype works end to end: closet with no-model colour tagging, slot-based outfit builder with suggestions, shopping check with skip/maybe/buy verdicts, wear logging, stats, correction logging for future training data, 17 tests, CI config. It has never been used on a real closet, never been deployed, and never been pushed to GitHub. The visual design was a placeholder.
+The prototype works end to end: closet with no-model colour tagging, slot-based outfit builder with suggestions, shopping check with skip/maybe/buy verdicts, wear logging, stats, correction logging for future training data, 17 tests. As of 15 Dec 2026 it is on GitHub with green CI, the issue tracker is populated, and the "Oat & ink" redesign (check-first home, onboarding, desktop layout, design tokens) is merged. It has never been used on a real closet and is not deployed.
 
 ## Principles that shape the order
 
